@@ -3695,8 +3695,8 @@ function makeEditorDraggable(editorPanel, canvas) {
     const rect = editorPanel.getBoundingClientRect();
     const canvasRect = canvas.getBoundingClientRect();
     
-    startLeft = rect.left - canvasRect.left;
-    startTop = rect.top - canvasRect.top;
+    startLeft = (rect.left - canvasRect.left) / __cz();
+    startTop = (rect.top - canvasRect.top) / __cz();
     
     // 添加拖拽时的样式
     editorPanel.style.opacity = '0.8';
@@ -3710,8 +3710,8 @@ function makeEditorDraggable(editorPanel, canvas) {
   document.addEventListener('mousemove', function(e) {
     if (!isDragging) return;
     
-    const deltaX = e.clientX - startX;
-    const deltaY = e.clientY - startY;
+    const deltaX = (e.clientX - startX) / __cz();
+    const deltaY = (e.clientY - startY) / __cz();
     
     const newLeft = startLeft + deltaX;
     const newTop = startTop + deltaY;
@@ -3721,8 +3721,8 @@ function makeEditorDraggable(editorPanel, canvas) {
     const editorRect = editorPanel.getBoundingClientRect();
     
     // 限制在画布范围内
-    const maxLeft = canvasRect.width - editorRect.width - 20;
-    const maxTop = canvasRect.height - editorRect.height - 20;
+    const maxLeft = (canvasRect.width - editorRect.width) / __cz() - 20;
+    const maxTop = (canvasRect.height - editorRect.height) / __cz() - 20;
     
     const clampedLeft = Math.max(20, Math.min(newLeft, maxLeft));
     const clampedTop = Math.max(20, Math.min(newTop, maxTop));
@@ -6808,7 +6808,7 @@ function addCropHandle(sectionId) {
     
     // 使用更精确的鼠标位置计算 - 修复倾斜bug
     const currentY = e.clientY;
-    const deltaY = currentY - startY;
+    const deltaY = (currentY - startY) / __cz();
     const newHeight = Math.max(200, startHeight + deltaY); // 最小高度200px
     
     // 性能监控
@@ -7277,8 +7277,13 @@ function addFloatingImage() {
         };
         floatingImages.push(imageData);
         createFloatingImageElement(imageData);
-        showLayerPanel();
-        showImageEditor(imageId);
+        // 自动选中新图片：浮动工具条 + 右侧属性面板
+        if (typeof window.quickSelect === 'function') {
+          setTimeout(function () { window.quickSelect('floating', imageId); }, 50);
+        } else {
+          showLayerPanel();
+          showImageEditor(imageId);
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -7388,8 +7393,8 @@ function makeImageDraggable(imageElement, imageData) {
   document.addEventListener('mousemove', function(e) {
     if (!isDragging) return;
     
-    const deltaX = e.clientX - startX;
-    const deltaY = e.clientY - startY;
+    const deltaX = (e.clientX - startX) / __cz();
+    const deltaY = (e.clientY - startY) / __cz();
     
     imageElement.style.left = (startLeft + deltaX) + 'px';
     imageElement.style.top = (startTop + deltaY) + 'px';
@@ -8152,12 +8157,14 @@ function updatePropertiesContent() {
   }
 }
 
-// 隐藏图层面板
+// 隐藏图层面板（同时兼容旧版 #layerPanel 和当前的整合面板）
 function hideLayerPanel() {
+  const integratedPanel = document.getElementById('integratedLayerPanel');
+  if (integratedPanel) integratedPanel.classList.remove('show');
   const layerPanel = document.getElementById('layerPanel');
-  if (layerPanel) {
-    layerPanel.style.display = 'none';
-  }
+  if (layerPanel) layerPanel.style.display = 'none';
+  const btn = document.getElementById('layerPanelToggleBtn');
+  if (btn) btn.classList.remove('active');
 }
 
 // 更新图层列表
@@ -8393,8 +8400,8 @@ function makeImageResizable(imageElement, imageData) {
       const doResize = (e) => {
         if (!isResizing) return;
         
-        const deltaX = e.clientX - startX;
-        const deltaY = e.clientY - startY;
+        const deltaX = (e.clientX - startX) / __cz();
+        const deltaY = (e.clientY - startY) / __cz();
         
         let newWidth = startWidth;
         let newHeight = startHeight;
@@ -11821,8 +11828,12 @@ function addGlobalImage() {
             visible: true
           });
           
-          // 显示设置面板
-          showGlobalImageSettings(newImageData.id);
+          // 自动选中新图片：浮动工具条 + 右侧属性面板
+          if (typeof window.quickSelect === 'function') {
+            setTimeout(function () { window.quickSelect('global', newImageData.id); }, 50);
+          } else {
+            showGlobalImageSettings(newImageData.id);
+          }
           
           // 更新图片列表显示
           const imageOrderList = document.getElementById('imageOrderList');
@@ -11993,12 +12004,8 @@ function createGlobalImageElement(imageData) {
   
   // 为默认背景图片添加点击替换功能
   if (imageData.id === 'default-top-background' || imageData.id === 'default-bottom-background') {
-    img.style.cursor = 'pointer';
-    img.title = '点击替换图片';
-    img.addEventListener('click', function(e) {
-      e.stopPropagation();
-      replaceDefaultBackgroundImage(imageData.id);
-    });
+    // 点击只选中图片；替换通过浮动工具条里的“换图”完成
+    img.title = '点击选中，可在上方工具条里换图';
   }
   
   // 创建控制面板
@@ -12137,8 +12144,8 @@ function makeGlobalImageDraggable(container, imageData) {
   document.addEventListener('mousemove', function(e) {
     if (!isDragging) return;
     
-    const deltaX = e.clientX - startX;
-    const deltaY = e.clientY - startY;
+    const deltaX = (e.clientX - startX) / __cz();
+    const deltaY = (e.clientY - startY) / __cz();
     
     container.style.left = (startLeft + deltaX) + 'px';
     container.style.top = (startTop + deltaY) + 'px';
@@ -12200,7 +12207,7 @@ function makeGlobalImageResizable(container, imageData) {
   document.addEventListener('mousemove', function(e) {
     if (!isResizing) return;
     
-    const deltaX = e.clientX - startX;
+    const deltaX = (e.clientX - startX) / __cz();
     const newWidth = Math.max(50, startWidth + deltaX);
     
     // 直接更新宽度，不使用transition
@@ -12593,8 +12600,8 @@ function makeGlobalImageDraggable(container, imageData) {
   document.addEventListener('mousemove', function(e) {
     if (!isDragging) return;
     
-    const deltaX = e.clientX - startX;
-    const deltaY = e.clientY - startY;
+    const deltaX = (e.clientX - startX) / __cz();
+    const deltaY = (e.clientY - startY) / __cz();
     
     const newLeft = startLeft + deltaX;
     const newTop = startTop + deltaY;
@@ -12980,7 +12987,10 @@ function showGlobalImageSettings(imageId) {
     console.log('图片设置面板已显示，请查看左侧控制面板中的"图片设置"区域');
     
     // 滚动到图片设置面板
-    imageSettingsSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // 页面刚加载时自动选中图片不滚动，避免左侧面板一打开就跳到中间
+    if (performance.now() > 3000 && imageSettingsSection.closest('.control-panel')) {
+      imageSettingsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
   }
 }
 
@@ -14513,10 +14523,10 @@ function toggleEditMode() {
   isSectionEditMode = checkbox.checked;
   
   if (isSectionEditMode) {
-    description.textContent = '当前：分区编辑模式 - 可以编辑整个区域设置';
+    description.textContent = '已开启：可拖动调整区域顺序、删除区域、打开区域设置';
     console.log('切换到分区编辑模式');
   } else {
-    description.textContent = '当前：内容编辑模式 - 直接编辑文本和图片';
+    description.textContent = '改文字、换图片直接点击即可；开启后可拖动调整区域顺序、删除整块区域';
     console.log('切换到内容编辑模式');
   }
   
@@ -14607,7 +14617,7 @@ function checkEditModeForSection(sectionId) {
     box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
     animation: slideDown 0.3s ease;
   `;
-  notification.textContent = '请先勾选"分区编辑模式"来编辑整个区域设置';
+  notification.textContent = '请先勾选“区域布局模式”来调整整块区域（改文字直接点击即可）';
   
   document.body.appendChild(notification);
   
@@ -14639,7 +14649,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     if (description) {
-      description.textContent = '当前：内容编辑模式 - 直接编辑文本和图片';
+      description.textContent = '改文字、换图片直接点击即可；开启后可拖动调整区域顺序、删除整块区域';
     }
     
     console.log('编辑模式已初始化：内容编辑模式');
@@ -18795,7 +18805,6 @@ function testImmediateSync() {
 
 // 暴露到全局
 window.forceStyleSyncHighestPriority = forceStyleSyncHighestPriority;
-window.forceApplyStyleToCanvas = forceApplyStyleToCanvas;
 window.testImmediateSync = testImmediateSync;
 
 // 立即启动最高优先级同步
@@ -20268,3 +20277,1505 @@ function duplicateContentBox(sectionId) {
 }
 
 // 复制内容框功能
+
+// ===== 预览缩放：整页 / 适应宽度 / 100% =====
+// 画布用 CSS zoom 缩小显示；拖拽代码里的鼠标位移会除以 __cz() 换算回画布像素；
+// 导出时（html2canvas 调用期间）临时恢复 100%，导出结果不受影响。
+function __cz() { return window.__canvasZoom || 1; }
+(function setupPreviewZoom() {
+  var KEY = 'h5tool.previewMode';
+  var mode = 'fit'; // 默认适应宽度，右侧页面导航显示整页全貌
+  try { mode = localStorage.getItem(KEY) || 'fit'; } catch (e) {}
+  if (['overview', 'fit', 'actual'].indexOf(mode) < 0) mode = 'fit';
+  var exporting = 0;
+
+  function canvasWidth() {
+    var c = document.getElementById('canvas');
+    return (c && parseInt(c.style.width, 10)) || 1125;
+  }
+
+  function apply() {
+    var wrap = document.querySelector('.canvas-wrapper');
+    var canvas = document.getElementById('canvas');
+    if (!wrap || !canvas) return;
+    var m = exporting ? 'actual' : mode;
+    wrap.classList.toggle('preview-overview', m === 'overview');
+    var z = 1;
+    var availW = wrap.clientWidth - 32;
+    if (m === 'fit') {
+      z = Math.min(1, availW / canvasWidth());
+    } else if (m === 'overview') {
+      var fullH = Math.max(canvas.offsetHeight, canvas.scrollHeight) || 1;
+      var availH = wrap.clientHeight - 32;
+      z = Math.min(1, availW / canvasWidth(), availH / fullH);
+    }
+    z = Math.max(0.05, z);
+    window.__canvasZoom = z;
+    wrap.style.setProperty('--canvas-zoom', z);
+    var label = document.getElementById('zoomLabel');
+    if (label) label.textContent = Math.round(z * 100) + '%';
+    document.querySelectorAll('.zoom-mode-btn').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-mode') === mode);
+    });
+    var hint = document.getElementById('overviewHint');
+    if (hint) hint.style.display = (m === 'overview') ? '' : 'none';
+  }
+
+  function setMode(next) {
+    mode = next;
+    try { localStorage.setItem(KEY, mode); } catch (e) {}
+    apply();
+  }
+  window.setPreviewMode = setMode;
+  window.togglePreviewZoom = function () { setMode(mode === 'fit' ? 'actual' : 'fit'); };
+  window.applyPreviewZoom = apply;
+
+  // 整页模式下：点击画布任意位置 → 切到“适应宽度”并滚动到该位置；不触发编辑
+  function inOverview() { return !exporting && mode === 'overview'; }
+  ['mousedown', 'click', 'dblclick'].forEach(function (type) {
+    document.addEventListener(type, function (e) {
+      if (!inOverview()) return;
+      var canvas = document.getElementById('canvas');
+      if (!canvas || !canvas.contains(e.target)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (type !== 'click') return;
+      var rect = canvas.getBoundingClientRect();
+      var contentY = (e.clientY - rect.top) / __cz();
+      setMode('fit');
+      function jump() {
+        var wrap = document.querySelector('.canvas-wrapper');
+        if (canvas.scrollHeight > canvas.clientHeight + 1) {
+          canvas.scrollTop = Math.max(0, contentY - canvas.clientHeight / 2);
+        } else {
+          wrap.scrollTop = Math.max(0, contentY * __cz() - wrap.clientHeight / 2);
+        }
+      }
+      setTimeout(jump, 60);
+      setTimeout(jump, 250);
+    }, true);
+  });
+
+  if (typeof window.html2canvas === 'function') {
+    var original = window.html2canvas;
+    window.__html2canvasRaw = original;
+    window.html2canvas = function () {
+      // 导出前取消选中、结束文字编辑，避免选中框/虚线框出现在导出图里
+      if (typeof window.clearQuickSelection === 'function') window.clearQuickSelection();
+      if (typeof clearInlineEdit === 'function') { try { clearInlineEdit(); } catch (e) {} }
+      exporting++;
+      apply();
+      var result;
+      try {
+        result = original.apply(this, arguments);
+      } catch (err) {
+        exporting--; apply();
+        throw err;
+      }
+      Promise.resolve(result).catch(function () {}).then(function () { exporting--; apply(); });
+      return result;
+    };
+  }
+
+  var scheduled = false;
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(function () { scheduled = false; apply(); });
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('load', function () { setTimeout(apply, 300); setTimeout(apply, 1500); });
+  var wrapEl = document.querySelector('.canvas-wrapper');
+  if (wrapEl && window.ResizeObserver) new ResizeObserver(schedule).observe(wrapEl);
+  var canvasEl = document.getElementById('canvas');
+  if (canvasEl) {
+    new MutationObserver(schedule).observe(canvasEl, { attributes: true, attributeFilter: ['style'], childList: true });
+    if (window.ResizeObserver) new ResizeObserver(schedule).observe(canvasEl);
+  }
+  apply();
+})();
+
+// 统一导出入口：按下拉框选择的格式导出
+function exportSelected() {
+  var sel = document.getElementById('exportFormat');
+  var fmt = sel ? sel.value : 'png';
+  if (fmt === 'hq') return exportHighQualityImage();
+  if (fmt === 'jpeg') return exportJPEGImage();
+  return exportImage();
+}
+
+
+// 加载完成后把页面和左侧面板都回到顶部
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    document.body.scrollTop = 0;
+    document.documentElement.scrollTop = 0;
+    var cp = document.querySelector('.control-panel');
+    if (cp) cp.scrollTop = 0;
+  }, 300);
+});
+
+// ===== 页面导航（整页缩略图）=====
+// 编辑区保持“适应宽度”，右侧常驻整页缩略图，蓝框表示当前看到的位置；点击/拖动缩略图即可跳转。
+// 缩略图在内容变化后 1.5 秒自动刷新，直接调用原始 html2canvas，不影响预览缩放。
+(function setupPageNavigator() {
+  var nav = document.getElementById('pageNavigator');
+  var body = document.getElementById('navBody');
+  var img = document.getElementById('navThumb');
+  var vp = document.getElementById('navViewport');
+  var loading = document.getElementById('navLoading');
+  var canvas = document.getElementById('canvas');
+  var wrap = document.querySelector('.canvas-wrapper');
+  if (!nav || !body || !img || !vp || !canvas || !wrap) return;
+
+  var busy = false, pending = false, timer = null, dragging = false, mouseDown = false;
+
+  function isOverview() { return wrap.classList.contains('preview-overview'); }
+  function scroller() { return canvas.scrollHeight > canvas.clientHeight + 1 ? canvas : wrap; }
+
+  function updateViewport() {
+    nav.style.display = isOverview() ? 'none' : '';
+    if (isOverview() || !img.naturalHeight || !img.clientHeight) { vp.style.display = 'none'; return; }
+    var s = scroller();
+    var H = s.scrollHeight || 1;
+    var ih = img.clientHeight;
+    vp.style.display = '';
+    vp.style.left = img.offsetLeft + 'px';
+    vp.style.width = img.clientWidth + 'px';
+    vp.style.top = (img.offsetTop + s.scrollTop / H * ih) + 'px';
+    vp.style.height = Math.max(10, Math.min(ih, s.clientHeight / H * ih)) + 'px';
+  }
+  var vpScheduled = false;
+  function scheduleViewport() {
+    if (vpScheduled) return;
+    vpScheduled = true;
+    requestAnimationFrame(function () { vpScheduled = false; updateViewport(); });
+  }
+
+  function jumpTo(clientY) {
+    var rect = img.getBoundingClientRect();
+    if (!rect.height) return;
+    var ratio = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    var s = scroller();
+    s.scrollTop = Math.max(0, ratio * s.scrollHeight - s.clientHeight / 2);
+    updateViewport();
+  }
+
+  body.addEventListener('mousedown', function (e) {
+    if (e.button !== 0) return;
+    dragging = true;
+    jumpTo(e.clientY);
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  document.addEventListener('mousemove', function (e) { if (dragging) jumpTo(e.clientY); });
+  document.addEventListener('mouseup', function () { dragging = false; });
+  body.addEventListener('click', function (e) { e.stopPropagation(); });
+
+  function render() {
+    var raw = window.__html2canvasRaw || window.html2canvas;
+    if (typeof raw !== 'function') return;
+    if (busy) { pending = true; return; }
+    if (mouseDown) { schedule(800); return; } // 正在拖拽编辑时先不截图
+    busy = true;
+    if (!img.src) loading.style.display = '';
+    var w = parseInt(canvas.style.width, 10) || 1125;
+    var fullH = Math.max(canvas.scrollHeight, canvas.offsetHeight);
+    if (isOverview()) fullH = Math.max(fullH, Math.round(canvas.getBoundingClientRect().height / (window.__canvasZoom || 1)));
+    raw(canvas, {
+      scale: 220 / w,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+      width: w,
+      height: fullH,
+      windowWidth: w + 40,
+      windowHeight: fullH + 40,
+      scrollX: 0,
+      scrollY: 0,
+      onclone: function (doc) {
+        var w2 = doc.querySelector('.canvas-wrapper');
+        if (w2) {
+          w2.style.setProperty('--canvas-zoom', '1');
+          w2.style.height = 'auto';
+          w2.style.overflow = 'visible';
+          w2.classList.remove('preview-overview');
+        }
+        var c = doc.getElementById('canvas');
+        if (c) {
+          c.style.setProperty('zoom', '1', 'important');
+          c.style.setProperty('height', fullH + 'px', 'important');
+          c.style.setProperty('max-height', 'none', 'important');
+          c.style.setProperty('overflow', 'visible', 'important');
+          c.style.setProperty('align-self', 'flex-start', 'important');
+        }
+        doc.querySelectorAll('.edit-controls, .drag-handle, .resize-handle, .background-crop-handle, .image-resize-handles')
+          .forEach(function (el) { el.style.display = 'none'; });
+        doc.querySelectorAll('.qt-selected').forEach(function (el) { el.classList.remove('qt-selected'); });
+        doc.querySelectorAll('[contenteditable="true"]').forEach(function (el) { el.setAttribute('contenteditable', 'false'); });
+      }
+    }).then(function (cv) {
+      img.src = cv.toDataURL('image/jpeg', 0.75);
+    }).catch(function (err) {
+      console.warn('页面导航缩略图生成失败:', err);
+    }).then(function () {
+      busy = false;
+      loading.style.display = 'none';
+      if (pending) { pending = false; schedule(1500); }
+    });
+  }
+
+  function schedule(delay) {
+    clearTimeout(timer);
+    timer = setTimeout(render, delay == null ? 1500 : delay);
+  }
+  window.refreshPageNavigator = function () { schedule(0); };
+
+  img.addEventListener('load', updateViewport);
+  canvas.addEventListener('scroll', scheduleViewport, { passive: true });
+  wrap.addEventListener('scroll', scheduleViewport, { passive: true });
+  window.addEventListener('resize', scheduleViewport);
+  document.addEventListener('mousedown', function (e) { if (canvas.contains(e.target)) mouseDown = true; }, true);
+  document.addEventListener('mouseup', function () { if (mouseDown) { mouseDown = false; schedule(); } }, true);
+  if (window.ResizeObserver) new ResizeObserver(scheduleViewport).observe(wrap);
+  new MutationObserver(function () { scheduleViewport(); schedule(); })
+    .observe(canvas, { subtree: true, childList: true, characterData: true, attributes: true });
+  new MutationObserver(scheduleViewport).observe(wrap, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('load', function () { schedule(1200); });
+  updateViewport();
+})();
+
+// ===== AI 素材生成：ComfyUI 接入（初始形态）=====
+// 现状：面板 + 设置保存 + 真实的连接测试 + API 客户端骨架。
+// 待开发：把选中的工作流填入提示词/尺寸 → 提交 → 轮询结果 → 下载图片 → 插入画布（见 generateWithComfy 里的 TODO）。
+var ComfyUIClient = (function () {
+  var SETTINGS_KEY = 'h5tool.comfyui';
+
+  function loadSettings() {
+    var s = {};
+    try { s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch (e) {}
+    return { endpoint: s.endpoint || 'http://127.0.0.1:8188', workflow: s.workflow || 'hero-bg' };
+  }
+  function saveSettings(patch) {
+    var s = loadSettings();
+    for (var k in patch) s[k] = patch[k];
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) {}
+    return s;
+  }
+  function base(endpoint) { return String(endpoint || loadSettings().endpoint).replace(/\/+$/, ''); }
+
+  function withTimeout(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { reject(new Error('连接超时')); }, ms);
+      promise.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+    });
+  }
+
+  // GET /system_stats：确认服务在线，并读取版本和显卡信息
+  function testConnection(endpoint) {
+    return withTimeout(fetch(base(endpoint) + '/system_stats'), 5000).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    });
+  }
+
+  // POST /prompt：提交 API 格式的工作流，返回 prompt_id
+  function queuePrompt(workflow, clientId) {
+    return fetch(base() + '/prompt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: workflow, client_id: clientId || 'h5-layout-tool' })
+    }).then(function (res) {
+      if (!res.ok) throw new Error('提交失败 HTTP ' + res.status);
+      return res.json();
+    }).then(function (data) { return data.prompt_id; });
+  }
+
+  // GET /history/{id}：任务完成后返回输出图片列表
+  function getHistory(promptId) {
+    return fetch(base() + '/history/' + encodeURIComponent(promptId)).then(function (res) { return res.json(); });
+  }
+
+  // GET /view：输出图片地址
+  function imageUrl(img) {
+    return base() + '/view?filename=' + encodeURIComponent(img.filename) +
+      '&subfolder=' + encodeURIComponent(img.subfolder || '') + '&type=' + encodeURIComponent(img.type || 'output');
+  }
+
+  return {
+    loadSettings: loadSettings,
+    saveSettings: saveSettings,
+    testConnection: testConnection,
+    queuePrompt: queuePrompt,
+    getHistory: getHistory,
+    imageUrl: imageUrl
+  };
+})();
+window.ComfyUIClient = ComfyUIClient;
+
+(function setupComfyPanel() {
+  var customWorkflow = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function setStatus(state, text) {
+    var dot = $('comfyStatusDot'), label = $('comfyStatusText');
+    if (dot) dot.className = 'comfy-dot' + (state ? ' ' + state : '');
+    if (label) label.textContent = text;
+  }
+
+  window.openComfyPanel = function () {
+    var s = ComfyUIClient.loadSettings();
+    $('comfyEndpoint').value = s.endpoint;
+    $('comfyWorkflow').value = s.workflow;
+    var canvas = document.getElementById('canvas');
+    if (!$('comfyWidth').value) $('comfyWidth').value = (canvas && parseInt(canvas.style.width, 10)) || 1125;
+    $('comfyBackdrop').classList.add('open');
+    $('comfyPanel').classList.add('open');
+  };
+  window.closeComfyPanel = function () {
+    $('comfyBackdrop').classList.remove('open');
+    $('comfyPanel').classList.remove('open');
+  };
+
+  window.testComfyConnection = function () {
+    var endpoint = $('comfyEndpoint').value.trim() || 'http://127.0.0.1:8188';
+    ComfyUIClient.saveSettings({ endpoint: endpoint });
+    var out = $('comfyConnResult');
+    out.className = 'comfy-result';
+    out.textContent = '正在连接…';
+    setStatus('pending', '连接中…');
+    ComfyUIClient.testConnection(endpoint).then(function (stats) {
+      var ver = stats && stats.system && (stats.system.comfyui_version || stats.system.python_version) || '';
+      var gpu = stats && stats.devices && stats.devices[0] && stats.devices[0].name || '';
+      out.className = 'comfy-result ok';
+      out.textContent = '已连接' + (ver ? ' · 版本 ' + ver : '') + (gpu ? ' · ' + gpu : '');
+      setStatus('ok', '已连接 ' + endpoint.replace(/^https?:\/\//, ''));
+    }).catch(function (err) {
+      out.className = 'comfy-result err';
+      out.textContent = '连接失败：' + (err && err.message ? err.message : err) + '。请确认 ComfyUI 已启动，并带上 --enable-cors-header 参数。';
+      setStatus('err', '未连接');
+    });
+  };
+
+  window.generateWithComfy = function () {
+    // TODO（下一步）：
+    // 1. 取工作流：预设模板或导入的 customWorkflow（API 格式 JSON）
+    // 2. 把提示词、宽高写入对应节点（CLIPTextEncode / EmptyLatentImage）
+    // 3. ComfyUIClient.queuePrompt(workflow) → 轮询 ComfyUIClient.getHistory(id)
+    // 4. 拿到输出图片 → ComfyUIClient.imageUrl(img) → 按“生成后”选项插入画布
+    var msg = $('comfyConnResult');
+    msg.className = 'comfy-result';
+    msg.textContent = '生成功能开发中：接口与面板已预留，下一步接入工作流提交与结果回填。';
+  };
+
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'comfyWorkflow') ComfyUIClient.saveSettings({ workflow: e.target.value });
+    if (e.target && e.target.id === 'comfyWorkflowFile') {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          customWorkflow = JSON.parse(reader.result);
+          var nodes = Object.keys(customWorkflow).length;
+          $('comfyWorkflowInfo').textContent = '已导入 ' + file.name + '（' + nodes + ' 个节点）';
+          $('comfyWorkflow').value = 'custom';
+          ComfyUIClient.saveSettings({ workflow: 'custom' });
+        } catch (err) {
+          customWorkflow = null;
+          $('comfyWorkflowInfo').textContent = '不是有效的 JSON 文件';
+        }
+      };
+      reader.readAsText(file);
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('comfyPanel') && $('comfyPanel').classList.contains('open')) window.closeComfyPanel();
+  });
+
+  setStatus('', '未连接');
+})();
+
+// ===== 自动保存 + 撤销/重做 =====
+// 快照 = 数据模型（区域、H5图片、浮动图片、计数器、画布宽度）+ StateManager 记录的各区域 DOM 状态。
+// 恢复时走原有的 renderContent / renderGlobalImages 流程重新渲染。
+// 大图片（data: URL）在快照里只存一份引用，避免撤销历史占用过多内存；
+// 自动保存到 IndexedDB（容量比 localStorage 大，用户上传的图片也能存下）。
+(function setupHistoryAndAutosave() {
+  var MAX_HISTORY = 50;
+  var DB_NAME = 'h5tool', STORE = 'kv', SAVE_KEY = 'current';
+
+  var assets = new Map();      // dataURL -> id
+  var assetById = new Map();   // id -> dataURL
+  var assetSeq = 0;
+  var stack = [], index = -1;
+  var restoring = false, mouseDown = false, timer = null, saveTimer = null, ready = false;
+
+  function $(id) { return document.getElementById(id); }
+
+  // ---------- 序列化 ----------
+  function internReplacer(key, value) {
+    if (typeof value === 'string' && value.length > 2000 && value.slice(0, 5) === 'data:') {
+      var id = assets.get(value);
+      if (id == null) { id = ++assetSeq; assets.set(value, id); assetById.set(id, value); }
+      return '@@asset:' + id;
+    }
+    return value;
+  }
+  function assetReviver(key, value) {
+    if (typeof value === 'string' && value.slice(0, 8) === '@@asset:') {
+      var v = assetById.get(Number(value.slice(8)));
+      return v != null ? v : '';
+    }
+    return value;
+  }
+
+  function collectDomStates() {
+    var dom = {};
+    if (!window.StateManager || typeof StateManager.saveSectionState !== 'function') return dom;
+    document.querySelectorAll('#canvas [data-id]').forEach(function (el) {
+      var id = el.getAttribute('data-id');
+      if (!id || dom[id]) return;
+      try {
+        dom[id] = StateManager.saveSectionState(el);
+        // 只记录真正设置过的高度；自然高度不记录，避免恢复时把区域锁成固定高度
+        dom[id].height = el.style.height || '';
+      } catch (e) {}
+    });
+    return dom;
+  }
+
+  function serialize() {
+    var canvas = $('canvas');
+    var state = {
+      v: 1,
+      contentSections: contentSections,
+      globalImages: globalImages,
+      floatingImages: floatingImages,
+      imageCounter: imageCounter,
+      sectionCounter: sectionCounter,
+      canvasWidth: (canvas && parseInt(canvas.style.width, 10)) || 1125,
+      dom: collectDomStates()
+    };
+    return JSON.stringify(state, internReplacer);
+  }
+
+  // ---------- 恢复 ----------
+  function restore(json) {
+    var s = JSON.parse(json, assetReviver);
+    var keepSelection = typeof window.getQuickSelection === 'function' ? window.getQuickSelection() : null;
+    restoring = true;
+    clearTimeout(timer);
+    try {
+      contentSections = s.contentSections || [];
+      globalImages = s.globalImages || [];
+      floatingImages = s.floatingImages || [];
+      imageCounter = s.imageCounter || 0;
+      sectionCounter = s.sectionCounter || 0;
+
+      var canvas = $('canvas');
+      var curW = (canvas && parseInt(canvas.style.width, 10)) || 1125;
+      if (s.canvasWidth && s.canvasWidth !== curW && $('canvasWidth')) {
+        $('canvasWidth').value = s.canvasWidth;
+        updateCanvas();
+      }
+
+      document.querySelectorAll('.floating-image').forEach(function (el) { el.remove(); });
+
+      // renderContent 会先保存“当前”DOM 状态再恢复；这里换成快照里的状态
+      var origSave = StateManager.saveAllStates;
+      var domStates = s.dom || {};
+      StateManager.saveAllStates = function () {
+        this.savedStates = JSON.parse(JSON.stringify(domStates));
+        return this.savedStates;
+      };
+      try { renderContent(); } finally { StateManager.saveAllStates = origSave; }
+
+      if (typeof renderGlobalImages === 'function') renderGlobalImages();
+      floatingImages.forEach(function (img) {
+        try { createFloatingImageElement(img); } catch (e) {}
+      });
+      if (typeof updateContentStats === 'function') updateContentStats();
+    } catch (err) {
+      console.error('恢复编辑状态失败:', err);
+    }
+    // 重新渲染后恢复原来的选中（元素还在的话）
+    if (keepSelection && typeof window.quickSelect === 'function') {
+      setTimeout(function () {
+        try { window.quickSelect(keepSelection.kind, keepSelection.id, keepSelection.sectionId); } catch (e) {}
+        document.dispatchEvent(new CustomEvent('h5:restored'));
+      }, 60);
+    }
+    // StateManager 的恢复是异步的，等它完成后把“当前快照”校准为渲染后的实际状态
+    setTimeout(function () {
+      if (index >= 0) stack[index] = serialize();
+      restoring = false;
+      updateButtons();
+      scheduleSave();
+    }, 1200);
+  }
+
+  // ---------- 历史记录 ----------
+  function capture() {
+    clearTimeout(timer);
+    timer = null;
+    if (!ready || restoring) return;
+    var json;
+    try { json = serialize(); } catch (e) { return; }
+    if (json === stack[index]) return;
+    stack = stack.slice(0, index + 1);
+    stack.push(json);
+    if (stack.length > MAX_HISTORY) stack.shift();
+    index = stack.length - 1;
+    updateButtons();
+    scheduleSave();
+  }
+  function scheduleCapture() {
+    if (!ready || restoring) return;
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (mouseDown) { scheduleCapture(); return; }
+      capture();
+    }, 700);
+  }
+
+  function undo() {
+    if (timer) capture(); // 先把刚才还没记录的改动记下来
+    if (restoring || index <= 0) return;
+    index--;
+    restore(stack[index]);
+    updateButtons();
+    toast('已撤销');
+  }
+  function redo() {
+    if (restoring || index >= stack.length - 1) return;
+    index++;
+    restore(stack[index]);
+    updateButtons();
+    toast('已重做');
+  }
+  window.undoEdit = undo;
+  window.redoEdit = redo;
+
+  function updateButtons() {
+    if ($('undoBtn')) $('undoBtn').disabled = !(index > 0);
+    if ($('redoBtn')) $('redoBtn').disabled = !(index < stack.length - 1);
+  }
+
+  // ---------- IndexedDB 自动保存 ----------
+  function openDB() {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) return reject(new Error('浏览器不支持 IndexedDB'));
+      var req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore(STORE); };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+  function dbOp(mode, fn) {
+    return openDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(STORE, mode);
+        var r = fn(tx.objectStore(STORE));
+        tx.oncomplete = function () { resolve(r && r.result); db.close(); };
+        tx.onerror = function () { reject(tx.error); db.close(); };
+      });
+    });
+  }
+
+  function setSaveStatus(text, cls) {
+    var el = $('saveStatus');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'save-status' + (cls ? ' ' + cls : '');
+  }
+
+  function scheduleSave() {
+    if (!ready) return;
+    setSaveStatus('保存中…', 'pending');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 800);
+  }
+  function saveNow() {
+    var json = stack[index];
+    if (!json) return;
+    var used = {};
+    json.replace(/"@@asset:(\d+)"/g, function (m, id) { used[id] = assetById.get(Number(id)); return m; });
+    var record = { savedAt: Date.now(), json: json, assets: used };
+    dbOp('readwrite', function (store) { return store.put(record, SAVE_KEY); }).then(function () {
+      var t = new Date(record.savedAt);
+      setSaveStatus('已自动保存 ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'), 'ok');
+    }).catch(function (err) {
+      console.warn('自动保存失败:', err);
+      setSaveStatus('自动保存失败', 'err');
+    });
+  }
+  function loadSaved() {
+    return dbOp('readonly', function (store) { return store.get(SAVE_KEY); }).catch(function () { return null; });
+  }
+
+  window.resetToDefault = function () {
+    if (!confirm('确定要清空当前编辑，恢复为默认模板吗？此操作会删除自动保存的内容。')) return;
+    clearTimeout(saveTimer);
+    ready = false;
+    dbOp('readwrite', function (store) { return store.delete(SAVE_KEY); })
+      .catch(function () {})
+      .then(function () { location.reload(); });
+  };
+
+  // ---------- 提示 ----------
+  var toastTimer = null;
+  function toast(text, actionLabel, action) {
+    var el = $('historyToast');
+    if (!el) return;
+    el.innerHTML = '';
+    var span = document.createElement('span');
+    span.textContent = text;
+    el.appendChild(span);
+    if (actionLabel) {
+      var b = document.createElement('button');
+      b.textContent = actionLabel;
+      b.onclick = function () { el.classList.remove('show'); action(); };
+      el.appendChild(b);
+    }
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, actionLabel ? 8000 : 1600);
+  }
+
+  // ---------- 事件 ----------
+  function isTextField(el) {
+    if (!el) return false;
+    var tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+  }
+  document.addEventListener('keydown', function (e) {
+    var mod = e.metaKey || e.ctrlKey;
+    if (!mod) return;
+    var k = (e.key || '').toLowerCase();
+    if (k !== 'z' && k !== 'y') return;
+    if (isTextField(document.activeElement)) return; // 正在打字时交给浏览器自带的文字撤销
+    e.preventDefault();
+    if (k === 'y' || (k === 'z' && e.shiftKey)) redo(); else undo();
+  });
+  document.addEventListener('mousedown', function () { mouseDown = true; }, true);
+  document.addEventListener('mouseup', function () {
+    if (!mouseDown) return;
+    mouseDown = false;
+    scheduleCapture();
+  }, true);
+  document.addEventListener('input', scheduleCapture, true);
+  document.addEventListener('change', function (e) {
+    if (e.target && String(e.target.id || '').indexOf('comfy') === 0) return;
+    scheduleCapture();
+  }, true);
+  window.addEventListener('beforeunload', function () { if (timer) capture(); });
+
+  function start() {
+    var canvas = $('canvas');
+    if (canvas) {
+      new MutationObserver(scheduleCapture).observe(canvas, { subtree: true, childList: true, characterData: true, attributes: true });
+    }
+    loadSaved().then(function (rec) {
+      ready = true;
+      if (rec && rec.json) {
+        assetById.clear(); assets.clear();
+        Object.keys(rec.assets || {}).forEach(function (id) {
+          var n = Number(id), v = rec.assets[id];
+          if (v == null) return;
+          assetById.set(n, v); assets.set(v, n);
+          if (n > assetSeq) assetSeq = n;
+        });
+        stack = [rec.json];
+        index = 0;
+        restore(rec.json);
+        var t = new Date(rec.savedAt || Date.now());
+        setSaveStatus('已恢复', 'ok');
+        toast('已恢复上次的编辑（' + (t.getMonth() + 1) + '/' + t.getDate() + ' ' +
+          String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + '）',
+          '恢复默认模板', window.resetToDefault);
+      } else {
+        stack = [serialize()];
+        index = 0;
+        setSaveStatus('编辑会自动保存', '');
+      }
+      updateButtons();
+    });
+  }
+  // 等原有的初始化流程（含多个延时步骤）跑完再开始记录
+  window.addEventListener('load', function () { setTimeout(start, 2500); });
+})();
+
+
+// ===== 图层面板：开关按钮 / 关闭按钮 / Esc / 点击外部关闭 =====
+(function setupLayerPanelClosing() {
+  function panel() { return document.getElementById('integratedLayerPanel'); }
+  function isOpen() { var p = panel(); return !!(p && p.classList.contains('show')); }
+  function syncBtn() {
+    var btn = document.getElementById('layerPanelToggleBtn');
+    if (btn) btn.classList.toggle('active', isOpen());
+  }
+  window.toggleLayerPanel = function () {
+    if (isOpen()) hideLayerPanel(); else showLayerPanel();
+    syncBtn();
+  };
+  var p = panel();
+  if (p && window.MutationObserver) new MutationObserver(syncBtn).observe(p, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && isOpen()) hideLayerPanel();
+  });
+  // 点击面板和开关按钮以外的地方关闭；画布上的图层/图片点击不关闭（方便边选边看属性）
+  document.addEventListener('mousedown', function (e) {
+    if (!isOpen()) return;
+    var t = e.target;
+    if (t.closest('#integratedLayerPanel') || t.closest('#layerPanelToggleBtn') || t.closest('#canvas')) return;
+    hideLayerPanel();
+  }, true);
+})();
+
+// ===== 直接点击编辑 + 浮动工具条 =====
+// 文字：直接点击就能改，不需要先开“区域布局模式”。浮动条提供“区域样式”和“完成”。
+// 图片：点击选中后在上方出现一排带文字的工具（换图 / AI 生成 / 设置 / 删除 …），
+// 工具条放在画布外面，不会随预览缩放变小。
+(function setupDirectEditing() {
+  var TEXT_SEL = '.hero-title, .hero-subtitle, .content-title, .text, .table';
+  var IMG_SEL = '.global-image-container, .floating-image';
+  var bar = document.createElement('div');
+  bar.className = 'quick-toolbar';
+  bar.setAttribute('role', 'toolbar');
+  document.body.appendChild(bar);
+
+  var current = null; // { kind: 'text'|'global'|'floating', el, id, sectionId }
+  var dragging = false;
+
+  function inCanvas(el) { var c = document.getElementById('canvas'); return !!(c && el && c.contains(el)); }
+  function overview() { var w = document.querySelector('.canvas-wrapper'); return !!(w && w.classList.contains('preview-overview')); }
+
+  // ---------- 工具条 ----------
+  function button(label, title, onClick, extraClass) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    if (title) b.title = title;
+    if (extraClass) b.className = extraClass;
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); onClick(); });
+    return b;
+  }
+  function sep() { var s = document.createElement('span'); s.className = 'qt-sep'; return s; }
+
+  function render() {
+    bar.innerHTML = '';
+    if (!current) return;
+    if (current.kind === 'text') {
+      var tag = document.createElement('span');
+      tag.className = 'qt-label';
+      tag.textContent = '正在编辑文字';
+      bar.appendChild(tag);
+      bar.appendChild(sep());
+      bar.appendChild(button('完成', '结束编辑（Esc）', finishText, 'qt-primary'));
+    } else {
+      bar.appendChild(button('换图', '用本地图片替换', replaceImage));
+      bar.appendChild(button('✦ AI 生成', '用 ComfyUI 生成新图片替换', openAI, 'qt-ai'));
+      if (current.kind === 'floating') {
+        bar.appendChild(button('置顶', '移到最上层', function () { handleBringFrontBtnClick(current.id); }));
+        bar.appendChild(button('置底', '移到最下层', function () { handleSendBackBtnClick(current.id); }));
+      }
+      bar.appendChild(sep());
+      bar.appendChild(button('删除', '删除这张图片（可撤销）', deleteImage, 'qt-danger'));
+    }
+  }
+
+  function position() {
+    if (!current || !current.el || !document.body.contains(current.el) || dragging || overview()) {
+      bar.classList.remove('show');
+      return;
+    }
+    var r = current.el.getBoundingClientRect();
+    var wrap = document.querySelector('.canvas-wrapper');
+    var bounds = wrap ? wrap.getBoundingClientRect() : { top: 0, bottom: innerHeight, left: 0, right: innerWidth };
+    // 元素完全滚出可视区时隐藏
+    if (r.bottom < bounds.top || r.top > bounds.bottom) { bar.classList.remove('show'); return; }
+    bar.classList.add('show');
+    var bw = bar.offsetWidth, bh = bar.offsetHeight, gap = 8;
+    var visTop = Math.max(bounds.top, 0), visBottom = Math.min(bounds.bottom, window.innerHeight);
+    var visLeft = Math.max(bounds.left, 0), visRight = Math.min(bounds.right, window.innerWidth);
+    // 窄屏时属性面板是盖在画布上的抽屉，工具条要避开它
+    var insp = document.getElementById('inspector');
+    if (insp && getComputedStyle(insp).position === 'absolute' && getComputedStyle(insp).display !== 'none') {
+      visRight = Math.min(visRight, insp.getBoundingClientRect().left - 8);
+    }
+    var top = r.top - bh - gap;                         // 优先放在元素上方
+    if (top < visTop + 4) top = Math.max(visTop + 8, r.top + 8); // 上方没空间：放进元素顶部（很高的元素会贴在可视区顶部）
+    top = Math.min(top, visBottom - bh - 8);
+    var left = r.left + r.width / 2 - bw / 2;
+    left = Math.max(visLeft + 4, Math.min(left, visRight - bw - 4));
+    bar.style.top = Math.round(top) + 'px';
+    bar.style.left = Math.round(left) + 'px';
+  }
+  var posScheduled = false;
+  function schedulePosition() {
+    if (posScheduled) return;
+    posScheduled = true;
+    requestAnimationFrame(function () { posScheduled = false; position(); });
+  }
+
+  function select(sel) {
+    if (current && current.el && current.el !== (sel && sel.el)) current.el.classList.remove('qt-selected');
+    var changed = !current || !sel || current.kind !== sel.kind || current.id !== sel.id;
+    current = sel;
+    if (current && current.kind !== 'text') current.el.classList.add('qt-selected');
+    render();
+    position();
+    if (changed) document.dispatchEvent(new CustomEvent('qt:select', { detail: { kind: sel.kind, id: sel.id, sectionId: sel.sectionId } }));
+  }
+  function clear() {
+    var had = !!current;
+    if (current && current.el) current.el.classList.remove('qt-selected');
+    current = null;
+    bar.classList.remove('show');
+    bar.innerHTML = '';
+    if (had) document.dispatchEvent(new CustomEvent('qt:clear'));
+  }
+  window.clearQuickSelection = clear;
+  window.finishQuickSelection = function () {
+    if (current && current.kind === 'text') finishText(); else clear();
+  };
+  window.getQuickSelection = function () {
+    return current ? { kind: current.kind, id: current.id, sectionId: current.sectionId } : null;
+  };
+  // 用代码选中（撤销后恢复选中、新加图片后自动选中）
+  window.quickSelect = function (kind, id, sectionId) {
+    if (kind === 'text') {
+      var sectionEl = document.querySelector('#canvas [data-id="' + (sectionId || id) + '"]');
+      var textEl = sectionEl && sectionEl.querySelector(TEXT_SEL);
+      if (textEl) startText(textEl, null);
+      return;
+    }
+    var el = document.getElementById(id);
+    if (el && inCanvas(el)) select({ kind: kind, el: el, id: id });
+  };
+
+  // ---------- 文字 ----------
+  function startText(textEl, e) {
+    var sectionEl = textEl.closest('[data-id]');
+    if (!sectionEl) return;
+    var sectionId = sectionEl.getAttribute('data-id');
+    var section = contentSections.find(function (s) { return s.id === sectionId; });
+    if (!section) return;
+
+    var alreadyEditing = textEl.isContentEditable || !!textEl.closest('[contenteditable="true"]');
+    if (!alreadyEditing) {
+      if (typeof clearInlineEdit === 'function') clearInlineEdit();
+      try {
+        if (section.type === 'hero') createHeroRealTimeEdit(sectionEl, section);
+        else createSectionRealTimeEdit(sectionEl, section);
+        if (section.type === 'incentive' && section.table) {
+          var table = sectionEl.querySelector('.table');
+          if (table && typeof makeTableEditable === 'function') makeTableEditable(table, section);
+        }
+      } catch (err) {
+        console.warn('开启文字编辑失败:', err);
+        return;
+      }
+      // 原本可编辑元素可能在重建后被替换，按位置重新取一次
+      var fresh = e && document.elementFromPoint(e.clientX, e.clientY);
+      var target = (fresh && fresh.closest && fresh.closest('[contenteditable="true"]')) ||
+                   (textEl.isContentEditable ? textEl : sectionEl.querySelector('[contenteditable="true"]'));
+      if (target && e) {
+        target.focus();
+        if (document.caretRangeFromPoint) {
+          var range = document.caretRangeFromPoint(e.clientX, e.clientY);
+          if (range && target.contains(range.startContainer)) {
+            var s = window.getSelection();
+            s.removeAllRanges();
+            s.addRange(range);
+          }
+        }
+      }
+    }
+    select({ kind: 'text', el: sectionEl.querySelector('[contenteditable="true"]') || textEl, id: sectionId, sectionId: sectionId });
+  }
+  function finishText() {
+    if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
+    if (typeof clearInlineEdit === 'function') clearInlineEdit();
+    clear();
+  }
+
+  // ---------- 图片 ----------
+  function imageData() {
+    if (!current) return null;
+    var list = current.kind === 'global' ? globalImages : floatingImages;
+    return list.find(function (i) { return i.id === current.id; }) || null;
+  }
+  function replaceImage() {
+    var sel = current;
+    // 默认背景图有专门的替换流程（保持铺满、底部定位等参数）
+    if (sel && (sel.id === 'default-top-background' || sel.id === 'default-bottom-background') &&
+        typeof replaceDefaultBackgroundImage === 'function') {
+      replaceDefaultBackgroundImage(sel.id);
+      return;
+    }
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = function () {
+      var file = input.files && input.files[0];
+      if (!file || !sel) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var list = sel.kind === 'global' ? globalImages : floatingImages;
+        var data = list.find(function (i) { return i.id === sel.id; });
+        if (data) { data.src = reader.result; data.originalName = file.name; }
+        var el = document.getElementById(sel.id);
+        var img = el && el.querySelector('img');
+        if (img) img.src = reader.result;
+        schedulePosition();
+      };
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  }
+  function openAI() {
+    if (typeof openComfyPanel !== 'function') return;
+    openComfyPanel();
+    var target = current && current.kind === 'floating' ? 'floating' : 'global';
+    var radio = document.querySelector('input[name="comfyTarget"][value="' + target + '"]');
+    if (radio) radio.checked = true;
+    var data = imageData();
+    if (data) {
+      var el = document.getElementById(data.id);
+      var w = el ? Math.round(el.offsetWidth) : 0, h = el ? Math.round(el.offsetHeight) : 0;
+      if (w && document.getElementById('comfyWidth')) document.getElementById('comfyWidth').value = w;
+      if (h && document.getElementById('comfyHeight')) document.getElementById('comfyHeight').value = h;
+    }
+  }
+  function deleteImage() {
+    if (!current) return;
+    var id = current.id, kind = current.kind;
+    clear();
+    if (kind === 'global') deleteGlobalImage(id);
+    else if (typeof handleDeleteBtnClick === 'function') handleDeleteBtnClick(id);
+    else deleteFloatingImage(id);
+  }
+
+  // ---------- 事件 ----------
+  document.addEventListener('mousedown', function (e) {
+    if (bar.contains(e.target)) { e.stopPropagation(); return; }
+    if (!inCanvas(e.target) || overview()) return;
+    var img = e.target.closest(IMG_SEL);
+    var text = e.target.closest(TEXT_SEL);
+    if (img && !text) dragging = true; // 拖拽期间先隐藏工具条
+    bar.classList.remove('show');
+  }, true);
+
+  document.addEventListener('mouseup', function () {
+    if (dragging) { dragging = false; schedulePosition(); }
+  }, true);
+
+  document.addEventListener('click', function (e) {
+    if (!e.isTrusted) return; // 代码触发的点击（如打开文件选择框）不影响选择
+    if (bar.contains(e.target)) return;
+    if (overview()) return;
+    // 画布外的工具面板（区域设置、对话框、ComfyUI、图层面板等）里点击时保持当前选择
+    if (!inCanvas(e.target)) {
+      if (e.target.closest('.integrated-toolbar, .edit-dialog, .comfy-panel, .comfy-backdrop, #integratedLayerPanel, .control-panel, .preview-header, .page-navigator, .history-toast, .inspector')) return;
+      if (current && current.kind === 'text') finishText(); else clear();
+      return;
+    }
+    var text = e.target.closest(TEXT_SEL);
+    if (text) { startText(text, e); return; }
+    var img = e.target.closest(IMG_SEL);
+    if (img && img.id) {
+      if (current && current.kind === 'text') { if (typeof clearInlineEdit === 'function') clearInlineEdit(); }
+      select({ kind: img.classList.contains('floating-image') ? 'floating' : 'global', el: img, id: img.id });
+      return;
+    }
+    if (current && current.kind === 'text') finishText(); else clear();
+  }, true);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !current) return;
+    if (current.kind === 'text') finishText(); else clear();
+  });
+
+  window.addEventListener('resize', schedulePosition);
+  document.addEventListener('scroll', schedulePosition, true);
+  if (window.ResizeObserver) {
+    var w = document.querySelector('.canvas-wrapper');
+    if (w) new ResizeObserver(schedulePosition).observe(w);
+  }
+  var canvasEl = document.getElementById('canvas');
+  if (canvasEl) {
+    new MutationObserver(function () {
+      if (current && current.el && !document.body.contains(current.el)) {
+        // 撤销/重新渲染后元素被替换：按 id 找回，找不到就取消选择
+        var again = current.kind !== 'text' ? document.getElementById(current.id) : null;
+        if (again) { current.el = again; again.classList.add('qt-selected'); } else { clear(); return; }
+      }
+      schedulePosition();
+    }).observe(canvasEl, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'class'] });
+  }
+})();
+
+// ===== 右侧属性面板 =====
+// 右侧固定宽度的一栏：没选中东西时显示“页面导航”，选中文字或图片时换成它的属性。
+// 宽度不变，所以选中/取消选中时画布不会跳动缩放。
+// - H5 图片：原“图片设置”搬到这里，常用项在前，其余收进“更多设置”
+// - 文字：原“区域设置”面板放进这里，同样分“常用 / 更多设置”
+// - 浮动图片：宽高、透明度、旋转、圆角等可直接调整
+(function setupInspector() {
+  var container = document.querySelector('.preview-container');
+  var inspector = document.getElementById('inspector');
+  var body = document.getElementById('inspectorBody');
+  var title = document.getElementById('inspectorTitle');
+  var empty = document.getElementById('inspectorEmpty');
+  var imageSection = document.getElementById('imageSettingsSection');
+  if (!container || !inspector || !body) return;
+
+  var mode = null; // 'image' | 'text' | 'floating' | null
+  var EMPTY_TEXT = '点画布里的文字或图片，这里会显示它的属性';
+  var MORE_KEY = 'h5tool.inspectorMoreOpen';
+
+  var floatingBox = document.createElement('div');
+  floatingBox.className = 'insp-floating';
+  floatingBox.style.display = 'none';
+  body.appendChild(floatingBox);
+
+  if (imageSection) {
+    imageSection.style.display = 'none';
+    body.appendChild(imageSection);
+  }
+
+  // 面板内的点击不要冒泡到 document，否则原有逻辑会当成“点了画布外面”而结束编辑
+  ['click', 'mousedown'].forEach(function (t) {
+    inspector.addEventListener(t, function (e) { e.stopPropagation(); });
+  });
+
+  function show(kind, heading) {
+    mode = kind;
+    title.textContent = heading;
+    container.classList.add('inspecting');
+    empty.style.display = 'none';
+    if (imageSection) imageSection.style.display = kind === 'image' ? 'block' : 'none';
+    floatingBox.style.display = kind === 'floating' ? 'block' : 'none';
+    body.scrollTop = 0;
+  }
+  function hide() {
+    mode = null;
+    container.classList.remove('inspecting');
+    if (imageSection) imageSection.style.display = 'none';
+    floatingBox.style.display = 'none';
+    if (typeof hideAllSectionToolbars === 'function') hideAllSectionToolbars();
+    empty.textContent = EMPTY_TEXT;
+    empty.style.display = '';
+  }
+
+  window.closeInspector = function () {
+    if (typeof window.finishQuickSelection === 'function') window.finishQuickSelection();
+    hide();
+  };
+
+  // ---------- 分组：常用 / 更多设置 ----------
+  function moreOpen() { try { return localStorage.getItem(MORE_KEY) === '1'; } catch (e) { return false; } }
+  function makeGroups(parent, beforeNode) {
+    var common = document.createElement('div');
+    common.className = 'insp-common';
+    var more = document.createElement('details');
+    more.className = 'insp-more';
+    if (moreOpen()) more.open = true;
+    var summary = document.createElement('summary');
+    summary.textContent = '更多设置';
+    more.appendChild(summary);
+    more.addEventListener('toggle', function () {
+      try { localStorage.setItem(MORE_KEY, more.open ? '1' : '0'); } catch (e) {}
+    });
+    if (beforeNode && beforeNode.parentNode !== parent) beforeNode = null;
+    parent.insertBefore(common, beforeNode || null);
+    parent.insertBefore(more, beforeNode || null);
+    return { common: common, more: more };
+  }
+  function rank(text, order) {
+    for (var i = 0; i < order.length; i++) if (text.indexOf(order[i]) >= 0) return i;
+    return -1;
+  }
+
+  // H5 图片设置：常用 = 宽度、快速定位、左右顶满、图片顺序
+  var IMAGE_COMMON = ['图片大小', '快速定位', '左右顶满', '图片顺序'];
+  var IMAGE_RENAME = { '图片大小调整：': '宽度', '快速定位：': '对齐', '图片顺序：': '图层顺序（上移 / 下移）' };
+  function regroupImagePanel() {
+    var panel = imageSection && imageSection.querySelector('.image-settings-panel');
+    if (!panel || panel.getAttribute('data-regrouped')) return;
+    panel.setAttribute('data-regrouped', '1');
+    panel.classList.add('insp-panel');
+    var items = Array.prototype.slice.call(panel.querySelectorAll(':scope > .setting-item'));
+    if (!items.length) return;
+    var groups = makeGroups(panel, items[0]);
+    var commons = [];
+    items.forEach(function (item) {
+      var label = (item.textContent || '').replace(/\s+/g, ' ').trim();
+      var r = rank(label, IMAGE_COMMON);
+      if (r >= 0) commons.push({ r: r, item: item }); else groups.more.appendChild(item);
+      var lab = item.querySelector('label');
+      if (lab && lab.children.length === 0 && IMAGE_RENAME[lab.textContent.trim()]) lab.textContent = IMAGE_RENAME[lab.textContent.trim()];
+    });
+    commons.sort(function (a, b) { return a.r - b.r; }).forEach(function (c) { groups.common.appendChild(c.item); });
+    // “应用设置”按钮：各项本来就实时生效，收进更多里
+    var apply = panel.querySelector(':scope > div > button[onclick^="applyGlobalImageSettings"]');
+    if (apply && apply.parentElement) groups.more.appendChild(apply.parentElement);
+  }
+
+  // 文字/区域样式：常用 = 标题、副标题、内容、背景
+  var TEXT_COMMON = ['主标题', '副标题', '标题', '内容', '背景'];
+  var TEXT_MORE_FIRST = ['段落样式', '标题框宽度', '文字位置', 'Logo', 'QR Code', '操作'];
+  function regroupSectionPanel(panel) {
+    if (!panel || panel.getAttribute('data-regrouped')) return;
+    panel.setAttribute('data-regrouped', '1');
+    var groupsEls = Array.prototype.slice.call(panel.querySelectorAll('.toolbar-group'));
+    if (!groupsEls.length) return;
+    var groups = makeGroups(panel, panel.querySelector('.toolbar-row'));
+    var commons = [];
+    groupsEls.forEach(function (g) {
+      var labelEl = g.querySelector('.toolbar-label');
+      var label = labelEl ? labelEl.textContent.trim() : '';
+      // 段落样式、位置等更细的设置放进“更多”
+      var isDetail = rank(label, TEXT_MORE_FIRST) >= 0;
+      var r = isDetail ? -1 : rank(label, TEXT_COMMON);
+      if (r >= 0) commons.push({ r: r, g: g }); else groups.more.appendChild(g);
+    });
+    commons.sort(function (a, b) { return a.r - b.r; }).forEach(function (c) { groups.common.appendChild(c.g); });
+    // 原来的空行容器去掉
+    Array.prototype.slice.call(panel.querySelectorAll('.toolbar-row')).forEach(function (row) {
+      if (!row.querySelector('*')) row.remove();
+    });
+  }
+
+  function adoptSectionPanel() {
+    var panel = document.querySelector('body > .integrated-toolbar');
+    if (!panel) return false;
+    body.appendChild(panel);
+    regroupSectionPanel(panel);
+    return true;
+  }
+
+  // ---------- 浮动图片属性 ----------
+  function floatingData(id) { return (floatingImages || []).find(function (i) { return i.id === id; }); }
+  function applyFloating(id) {
+    var d = floatingData(id), el = document.getElementById(id);
+    if (!d || !el) return;
+    if (d.scaleX == null) d.scaleX = 1;
+    if (d.scaleY == null) d.scaleY = 1;
+    if (typeof applyImageStyles === 'function') applyImageStyles(el, d);
+    var img = el.querySelector('img');
+    if (img) img.style.borderRadius = (d.borderRadius || 0) + 'px';
+    if (el.classList.contains('qt-selected')) el.classList.add('qt-selected');
+  }
+  function row(label, inputHTML) {
+    return '<div class="insp-row"><label>' + label + '</label>' + inputHTML + '</div>';
+  }
+  function slider(key, min, max, step, value, unit) {
+    return '<div class="insp-slider"><input type="range" data-key="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '">' +
+      '<input type="number" data-key="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '"><span>' + (unit || '') + '</span></div>';
+  }
+  function renderFloating(id) {
+    var d = floatingData(id);
+    if (!d) { floatingBox.innerHTML = '<div class="inspector-empty">找不到这张图片</div>'; return; }
+    var w = Math.round(d.width || 200), h = Math.round(d.height || 150);
+    var keep = d.keepRatio !== false;
+    floatingBox.setAttribute('data-id', id);
+    floatingBox.innerHTML =
+      '<div class="insp-panel">' +
+        '<div class="insp-common">' +
+          row('宽度', slider('width', 20, 1500, 1, w, 'px')) +
+          row('高度', slider('height', 20, 3000, 1, h, 'px')) +
+          '<label class="insp-check"><input type="checkbox" data-key="keepRatio"' + (keep ? ' checked' : '') + '> 锁定宽高比</label>' +
+          row('不透明度', slider('opacity', 0, 100, 1, Math.round((d.opacity == null ? 1 : d.opacity) * 100), '%')) +
+          '<div class="insp-row"><label>图层</label><div class="insp-btns">' +
+            '<button type="button" data-action="front">置顶</button><button type="button" data-action="back">置底</button>' +
+          '</div></div>' +
+        '</div>' +
+        '<details class="insp-more"' + (moreOpen() ? ' open' : '') + '><summary>更多设置</summary>' +
+          row('旋转', slider('rotation', -180, 180, 1, Math.round(d.rotation || 0), '°')) +
+          row('圆角', slider('borderRadius', 0, 200, 1, Math.round(d.borderRadius || 0), 'px')) +
+          row('水平位置 X', slider('x', -500, 1500, 1, Math.round(d.x || 0), 'px')) +
+          row('垂直位置 Y', slider('y', -500, 6000, 1, Math.round(d.y || 0), 'px')) +
+          '<label class="insp-check"><input type="checkbox" data-key="shadow"' + (d.shadow && d.shadow.enabled ? ' checked' : '') + '> 投影</label>' +
+        '</details>' +
+      '</div>';
+    var more = floatingBox.querySelector('details');
+    if (more) more.addEventListener('toggle', function () {
+      try { localStorage.setItem(MORE_KEY, more.open ? '1' : '0'); } catch (e) {}
+    });
+  }
+  function setFloating(id, key, raw, source) {
+    var d = floatingData(id);
+    if (!d) return;
+    var v = Number(raw);
+    if (key === 'keepRatio') { d.keepRatio = !!raw; return; }
+    if (key === 'shadow') {
+      d.shadow = d.shadow || { x: 0, y: 0, blur: 0, color: '#000000', opacity: 0.3 };
+      d.shadow.enabled = !!raw;
+      if (d.shadow.enabled && !d.shadow.blur) { d.shadow.x = 0; d.shadow.y = 8; d.shadow.blur = 24; d.shadow.color = 'rgba(0,0,0,0.35)'; }
+    } else if (isNaN(v)) {
+      return;
+    } else if (key === 'opacity') {
+      d.opacity = Math.max(0, Math.min(100, v)) / 100;
+    } else if ((key === 'width' || key === 'height') && d.keepRatio !== false && d.width && d.height) {
+      var ratio = d.width / d.height;
+      if (key === 'width') { d.width = v; d.height = Math.round(v / ratio); }
+      else { d.height = v; d.width = Math.round(v * ratio); }
+    } else {
+      d[key] = v;
+    }
+    applyFloating(id);
+    // 同步另一个输入框和联动的宽/高
+    floatingBox.querySelectorAll('input[data-key]').forEach(function (inp) {
+      if (inp === source || inp.type === 'checkbox') return;
+      var k = inp.getAttribute('data-key');
+      var val = k === 'opacity' ? Math.round((d.opacity == null ? 1 : d.opacity) * 100) : Math.round(d[k] || 0);
+      if (k in d || k === 'opacity') inp.value = val;
+    });
+  }
+  floatingBox.addEventListener('input', function (e) {
+    var t = e.target, key = t.getAttribute && t.getAttribute('data-key');
+    if (!key || t.type === 'checkbox') return;
+    setFloating(floatingBox.getAttribute('data-id'), key, t.value, t);
+  });
+  floatingBox.addEventListener('change', function (e) {
+    var t = e.target, key = t.getAttribute && t.getAttribute('data-key');
+    if (!key) return;
+    setFloating(floatingBox.getAttribute('data-id'), key, t.type === 'checkbox' ? t.checked : t.value, t);
+  });
+  floatingBox.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button[data-action]');
+    if (!b) return;
+    var id = floatingBox.getAttribute('data-id');
+    if (b.getAttribute('data-action') === 'front' && typeof handleBringFrontBtnClick === 'function') handleBringFrontBtnClick(id);
+    if (b.getAttribute('data-action') === 'back' && typeof handleSendBackBtnClick === 'function') handleSendBackBtnClick(id);
+  });
+
+  // ---------- 选中联动 ----------
+  document.addEventListener('qt:select', function (e) {
+    var d = e.detail || {};
+    if (d.kind === 'global') {
+      if (typeof hideAllSectionToolbars === 'function') hideAllSectionToolbars();
+      if (typeof showGlobalImageSettings === 'function') showGlobalImageSettings(d.id);
+      regroupImagePanel();
+      show('image', '图片属性');
+    } else if (d.kind === 'text') {
+      if (typeof showSectionToolbar === 'function') {
+        showSectionToolbar(d.sectionId);
+        adoptSectionPanel();
+      }
+      show('text', '文字与区域样式');
+    } else if (d.kind === 'floating') {
+      if (typeof hideAllSectionToolbars === 'function') hideAllSectionToolbars();
+      renderFloating(d.id);
+      show('floating', '浮动图片');
+    }
+  });
+  document.addEventListener('qt:clear', hide);
+
+  // 撤销/重做后，按恢复后的数据刷新面板里的数值
+  var lastSel = null;
+  document.addEventListener('qt:select', function (e) { lastSel = e.detail || null; }, true);
+  document.addEventListener('h5:restored', function () {
+    var sel = typeof window.getQuickSelection === 'function' ? window.getQuickSelection() : lastSel;
+    if (!sel || !mode) return;
+    if (mode === 'floating' && sel.kind === 'floating') renderFloating(sel.id);
+    else if (mode === 'image' && sel.kind === 'global' && typeof showGlobalImageSettings === 'function') {
+      showGlobalImageSettings(sel.id);
+      regroupImagePanel();
+      show('image', '图片属性');
+    } else if (mode === 'text' && sel.kind === 'text' && typeof showSectionToolbar === 'function') {
+      showSectionToolbar(sel.sectionId);
+      adoptSectionPanel();
+      show('text', '文字与区域样式');
+    }
+  });
+
+  // 图片设置面板被重新生成（例如勾选某项后原代码会重画）时，重新分组
+  var imageContent = document.getElementById('imageSettingsContent');
+  if (imageContent) {
+    new MutationObserver(function () { if (mode === 'image') regroupImagePanel(); })
+      .observe(imageContent, { childList: true });
+  }
+
+  // 别的地方关掉了面板内容（图片设置的 ×、区域面板的 ×），就一起取消选中
+  if (imageSection) {
+    new MutationObserver(function () {
+      if (mode === 'image' && imageSection.style.display === 'none') window.closeInspector();
+    }).observe(imageSection, { attributes: true, attributeFilter: ['style'] });
+  }
+  // 原有流程（如“区域布局模式”里的“编辑”按钮）打开的区域面板，也放进右侧栏显示
+  new MutationObserver(function () {
+    if (adoptSectionPanel() && mode !== 'text') show('text', '文字与区域样式');
+  }).observe(document.body, { childList: true });
+  new MutationObserver(function () {
+    if (mode === 'text' && !body.querySelector('.integrated-toolbar')) window.closeInspector();
+  }).observe(body, { childList: true });
+})();
+
+// 兜底：如果浏览器仍把这些容器滚动了，立即复位，避免界面整体错位
+(function lockLayoutScroll() {
+  var sel = ['.preview-panel', '.preview-container', '.main-container'];
+  function reset(el) { if (el && (el.scrollTop || el.scrollLeft)) { el.scrollTop = 0; el.scrollLeft = 0; } }
+  document.addEventListener('scroll', function (e) {
+    var t = e.target;
+    if (t === document || t === document.body || t === document.documentElement) { reset(document.body); reset(document.documentElement); return; }
+    if (t && t.matches && sel.some(function (s) { return t.matches(s); })) reset(t);
+  }, true);
+  window.addEventListener('load', function () {
+    sel.forEach(function (s) { reset(document.querySelector(s)); });
+    reset(document.body);
+  });
+})();
+
+// ===== 新手引导（第一次打开时显示，3 步）=====
+// 1. 点文字直接修改  2. 点图片换图 / AI 生成  3. 改完导出（顺带说明撤销和自动保存）
+// 看过一次后不再自动出现；预览区顶部“新手引导”可随时再看。
+(function setupOnboarding() {
+  var SEEN_KEY = 'h5tool.onboardingSeen.v1';
+  var steps = [
+    {
+      target: function () { return document.querySelector('#canvas .hero-title') || document.querySelector('#canvas .content-title, #canvas .text'); },
+      title: '① 点文字，直接修改',
+      text: '画布里的任何文字都可以直接点进去改。右侧会出现这块区域的字体、字号、颜色等常用设置。'
+    },
+    {
+      target: function () {
+        var img = document.querySelector('#canvas .global-image-container, #canvas .floating-image');
+        return img || document.getElementById('canvas');
+      },
+      title: '② 点图片，换图或 AI 生成',
+      text: '选中图片后上方会出现工具条：「换图」用本地图片替换，「AI 生成」用 ComfyUI 生成新素材。右侧可以调宽度、对齐和图层。'
+    },
+    {
+      target: function () { return document.querySelector('.export-section') || document.querySelector('.export-main-btn'); },
+      title: '③ 改完，导出长图',
+      text: '选择格式后点「导出图片」。改错了随时按 ⌘Z / Ctrl+Z 撤销；所有修改会自动保存，刷新也不会丢。'
+    }
+  ];
+
+  var overlay, spot, card, index = 0, active = false;
+
+  function build() {
+    overlay = document.createElement('div');
+    overlay.className = 'guide-overlay';
+    spot = document.createElement('div');
+    spot.className = 'guide-spot';
+    card = document.createElement('div');
+    card.className = 'guide-card';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-live', 'polite');
+    overlay.appendChild(spot);
+    overlay.appendChild(card);
+    // 引导期间拦住所有点击，避免误操作画布
+    ['mousedown', 'click', 'dblclick'].forEach(function (t) {
+      overlay.addEventListener(t, function (e) {
+        if (!card.contains(e.target)) { e.preventDefault(); e.stopPropagation(); }
+      });
+    });
+    document.body.appendChild(overlay);
+  }
+
+  // 只高亮目标在可视区域里的那一部分（很高的图片也不会把高亮框撑出屏幕）
+  function visibleRect(el) {
+    var r = el.getBoundingClientRect();
+    var top = Math.max(r.top, 0), left = Math.max(r.left, 0);
+    var bottom = Math.min(r.bottom, window.innerHeight), right = Math.min(r.right, window.innerWidth);
+    var wrap = el.closest && el.closest('.canvas-wrapper');
+    if (wrap) {
+      var w = wrap.getBoundingClientRect();
+      top = Math.max(top, w.top); bottom = Math.min(bottom, w.bottom);
+      left = Math.max(left, w.left); right = Math.min(right, w.right);
+    }
+    if (bottom - top < 40) bottom = top + 40;
+    return { top: top, left: left, width: Math.max(40, right - left), height: bottom - top, right: right, bottom: bottom };
+  }
+
+  function render() {
+    var step = steps[index];
+    var el = step.target();
+    if (!el) { next(); return; }
+    var r = visibleRect(el);
+    var pad = 8;
+    spot.style.top = (r.top - pad) + 'px';
+    spot.style.left = (r.left - pad) + 'px';
+    spot.style.width = (r.width + pad * 2) + 'px';
+    spot.style.height = (r.height + pad * 2) + 'px';
+
+    card.innerHTML = '';
+    var h = document.createElement('div'); h.className = 'guide-title'; h.textContent = step.title;
+    var p = document.createElement('div'); p.className = 'guide-text'; p.textContent = step.text;
+    var foot = document.createElement('div'); foot.className = 'guide-foot';
+    var dots = document.createElement('span'); dots.className = 'guide-dots';
+    steps.forEach(function (_, i) { var d = document.createElement('i'); if (i === index) d.className = 'on'; dots.appendChild(d); });
+    var skip = document.createElement('button'); skip.type = 'button'; skip.className = 'guide-skip'; skip.textContent = '跳过';
+    skip.onclick = finish;
+    var go = document.createElement('button'); go.type = 'button'; go.className = 'guide-next';
+    go.textContent = index === steps.length - 1 ? '开始使用' : '下一步';
+    go.onclick = next;
+    foot.appendChild(dots);
+    if (index < steps.length - 1) foot.appendChild(skip);
+    foot.appendChild(go);
+    card.appendChild(h); card.appendChild(p); card.appendChild(foot);
+
+    // 卡片放在高亮区域右边，放不下就放左边，再不行放下方/上方
+    var cw = 300, ch = card.offsetHeight || 150, gap = 16;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var x, y;
+    if (r.right + gap + cw < vw - 8) { x = r.right + gap; y = r.top; }
+    else if (r.left - gap - cw > 8) { x = r.left - gap - cw; y = r.top; }
+    else { x = r.left + r.width / 2 - cw / 2; y = (r.bottom + gap + ch < vh - 8) ? r.bottom + gap : r.top - gap - ch; }
+    x = Math.max(8, Math.min(x, vw - cw - 8));
+    y = Math.max(8, Math.min(y, vh - ch - 8));
+    card.style.left = Math.round(x) + 'px';
+    card.style.top = Math.round(y) + 'px';
+    go.focus();
+  }
+
+  function next() {
+    if (index < steps.length - 1) { index++; render(); } else finish();
+  }
+  function finish() {
+    active = false;
+    if (overlay) overlay.classList.remove('show');
+    try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
+  }
+
+  window.startOnboarding = function () {
+    if (!overlay) build();
+    if (typeof window.finishQuickSelection === 'function') window.finishQuickSelection();
+    if (typeof hideLayerPanel === 'function') hideLayerPanel();
+    if (typeof closeComfyPanel === 'function') closeComfyPanel();
+    // 回到画布顶部、用“适应宽度”，保证要讲的东西都看得见
+    if (typeof window.setPreviewMode === 'function') {
+      var w = document.querySelector('.canvas-wrapper');
+      if (w && w.classList.contains('preview-overview')) window.setPreviewMode('fit');
+    }
+    var c = document.getElementById('canvas');
+    if (c) c.scrollTop = 0;
+    var wrap = document.querySelector('.canvas-wrapper');
+    if (wrap) wrap.scrollTop = 0;
+    var cp = document.querySelector('.control-panel');
+    if (cp) cp.scrollTop = 0;
+    index = 0;
+    active = true;
+    overlay.classList.add('show');
+    setTimeout(render, 80);
+  };
+
+  document.addEventListener('keydown', function (e) {
+    if (!active) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); }
+    else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); next(); }
+  }, true);
+  window.addEventListener('resize', function () { if (active) render(); });
+
+  // 第一次打开：等原有初始化和“恢复上次编辑”跑完再出现
+  var seen = false;
+  try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch (e) {}
+  if (!seen) window.addEventListener('load', function () { setTimeout(window.startOnboarding, 3500); });
+})();
