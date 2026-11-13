@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>H5长图工具 · 高级模式</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="main-container">
+
+    <div class="control-panel">
+      <div class="panel-header">
+        <h2>H5排版工具</h2>
+        <div class="panel-stats"><span id="totalSections">0</span> 个区域 · 可编辑 <span id="editableSections">0</span><span id="sectionCount" style="display:none !important"></span></div>
+      </div>
+
+
+      <div class="section">
+        <h3>添加</h3>
+        <div class="add-buttons">
+          <button class="add-btn" onclick="addSection('paragraph')">+ 段落</button>
+          <button class="add-btn" onclick="addGlobalImage()" title="插入到H5中的图片，支持多选上传">+ 图片</button>
+          <button class="add-btn" onclick="addFloatingImage()" title="可自由拖动位置的浮动图片">+ 浮动图片</button>
+        </div>
+      </div>
+
+      <!-- AI 素材生成（ComfyUI）入口：接口已预留，生成功能开发中 -->
+      <div class="section comfy-section">
+        <h3>AI 素材生成 <span class="comfy-badge">ComfyUI</span></h3>
+        <div class="comfy-status-row">
+          <span class="comfy-dot" id="comfyStatusDot"></span>
+          <span id="comfyStatusText">未连接</span>
+        </div>
+        <button class="comfy-open-btn" onclick="openComfyPanel()">打开生成面板</button>
+      </div>
+
+
+
+      <!-- 布局设置 -->
+      <div class="section">
+        <h3>布局设置</h3>
+        <div class="setting-item">
+          <label>编辑模式</label>
+          <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 15px;">
+            <input type="checkbox" id="sectionEditMode" onchange="toggleEditMode()" style="width: 16px; height: 16px;">
+            <span style="font-size: 14px; color: #666;">区域布局模式</span>
+          </div>
+          <div style="font-size: 12px; color: #999; margin-bottom: 15px;">
+            <span id="editModeDescription">改文字、换图片直接点击即可；开启后可拖动调整区域顺序、删除整块区域</span>
+          </div>
+        </div>
+        <div class="setting-item">
+          <label>画布宽度(px)</label>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="range" id="canvasWidth" min="300" max="1500" value="1125" onchange="updateCanvas()" style="flex: 1;">
+            <input type="number" id="canvasWidthInput" min="300" max="1500" value="1125" onchange="updateCanvasFromInput()" style="width: 70px; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px;">
+          </div>
+          <span id="canvasWidthValue">1125</span>
+        </div>
+      </div>
+
+      <!-- 间距控制 -->
+      <div class="section">
+        <h3>间距控制</h3>
+        <div class="setting-item">
+          <button class="spacing-control-btn" onclick="enableSectionSelection('spacing')" style="width: 100%; margin-top: 10px; background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);">📏 选中区域间距控制</button>
+        </div>
+      </div>
+
+      <!-- 图片设置区域 -->
+      <div class="section" id="imageSettingsSection" style="display: none;">
+        <h3>图片设置</h3>
+        <div id="imageSettingsContent">
+          <!-- 图片设置内容将在这里动态生成 -->
+        </div>
+      </div>
+
+      <!-- 操作按钮 -->
+      <div class="section export-section">
+        <h3>导出</h3>
+        <div class="export-row">
+          <select id="exportFormat" class="export-format">
+            <option value="png">PNG</option>
+            <option value="hq">高清 PNG</option>
+            <option value="jpeg">JPEG</option>
+          </select>
+          <button class="action-btn export-btn export-main-btn" onclick="exportSelected()">导出图片</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧预览面板 -->
+    <div class="preview-panel">
+      <div class="preview-header">
+        <div class="preview-title-row">
+          <h3>预览</h3>
+          <div class="history-controls">
+            <button class="history-btn" id="undoBtn" onclick="undoEdit()" title="撤销（⌘Z / Ctrl+Z）" disabled>↶ 撤销</button>
+            <button class="history-btn" id="redoBtn" onclick="redoEdit()" title="重做（⇧⌘Z / Ctrl+Y）" disabled>↷ 重做</button>
+            <span class="save-status" id="saveStatus"></span>
+            <button class="history-link" onclick="resetToDefault()" title="清空编辑，恢复默认模板">重置</button>
+            <button class="history-link guide-link" onclick="startOnboarding()" title="再看一遍使用引导">新手引导</button>
+          </div>
+        </div>
+        <div class="preview-controls">
+          <span class="zoom-label" id="zoomLabel">100%</span>
+          <div class="zoom-modes" role="group" aria-label="预览缩放">
+            <button class="zoom-mode-btn" data-mode="overview" onclick="setPreviewMode('overview')" title="缩小显示整个H5页面">整页</button>
+            <button class="zoom-mode-btn" data-mode="fit" onclick="setPreviewMode('fit')" title="宽度撑满预览区，方便编辑">适应宽度</button>
+            <button class="zoom-mode-btn" data-mode="actual" onclick="setPreviewMode('actual')" title="按实际像素显示">100%</button>
+          </div>
+          <button class="preview-btn" id="layerPanelToggleBtn" onclick="toggleLayerPanel()">图层面板</button>
+          <button class="preview-btn" onclick="toggleFullscreen()">全屏预览</button>
+        </div>
+      </div>
+      <div class="preview-container">
+        <div class="overview-hint" id="overviewHint" style="display:none">这是整页全貌 · 点击任意位置放大编辑</div>
+        <div class="canvas-wrapper">
+          <div class="canvas" id="canvas">
+
+          </div>
+        </div>
+        <!-- 页面导航：整页缩略图 + 当前可视区域，点击/拖动跳转 -->
+        <div class="page-navigator" id="pageNavigator">
+          <div class="nav-title">页面导航</div>
+          <div class="nav-body" id="navBody" title="点击或拖动跳转到对应位置">
+            <img id="navThumb" alt="页面缩略图" draggable="false">
+            <div class="nav-viewport" id="navViewport"></div>
+            <div class="nav-loading" id="navLoading">生成缩略图…</div>
+          </div>
+        </div>
+        <!-- 属性面板：选中文字或图片时替换页面导航显示 -->
+        <aside class="inspector" id="inspector" aria-label="属性">
+          <div class="inspector-header">
+            <span class="inspector-title" id="inspectorTitle">属性</span>
+            <button class="inspector-close" onclick="closeInspector()" title="取消选中（Esc）" aria-label="关闭属性面板">×</button>
+          </div>
+          <div class="inspector-body" id="inspectorBody">
+            <div class="inspector-empty" id="inspectorEmpty">点画布里的文字或图片，这里会显示它的属性</div>
+          </div>
+        </aside>
+      </div>
+      
+
+      <div class="integrated-layer-panel" id="integratedLayerPanel">
+        <div class="panel-tabs">
+          <button class="tab-btn active" data-tab="layers" onclick="switchTab('layers')">图层</button>
+          <button class="tab-btn" data-tab="properties" onclick="switchTab('properties')">属性</button>
+          <button class="layer-panel-close" onclick="hideLayerPanel()" title="关闭图层面板（Esc）" aria-label="关闭图层面板">×</button>
+        </div>
+        
+        <!-- 图层列表标签页 -->
+        <div class="tab-content active" id="layersTab">
+          <div class="layer-list-header">
+            <h4>图层列表</h4>
+            <button onclick="addFloatingImage()" class="add-layer-btn-small">+</button>
+          </div>
+          <div class="layer-list-content" id="layerListContent">
+            <!-- 图层列表将在这里动态生成 -->
+          </div>
+        </div>
+        
+        <!-- 属性编辑标签页 -->
+        <div class="tab-content" id="propertiesTab">
+          <div class="properties-header">
+            <h4>图层属性</h4>
+            <span id="selectedLayerName">未选择图层</span>
+          </div>
+          <div class="properties-content" id="propertiesContent">
+            <!-- 属性编辑内容将在这里动态生成 -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 编辑对话框 -->
+  <!-- ComfyUI 生成面板 -->
+  <div class="comfy-backdrop" id="comfyBackdrop" onclick="closeComfyPanel()"></div>
+  <div class="comfy-panel" id="comfyPanel" role="dialog" aria-label="AI 素材生成">
+    <div class="comfy-panel-header">
+      <h3>AI 素材生成 · ComfyUI</h3>
+      <button class="comfy-close" onclick="closeComfyPanel()" aria-label="关闭">×</button>
+    </div>
+    <div class="comfy-panel-body">
+      <div class="comfy-field">
+        <label for="comfyEndpoint">ComfyUI 服务地址</label>
+        <div class="comfy-inline">
+          <input type="text" id="comfyEndpoint" placeholder="http://127.0.0.1:8188">
+          <button class="comfy-secondary" onclick="testComfyConnection()">测试连接</button>
+        </div>
+        <div class="comfy-help">本地启动 ComfyUI 时需加参数 <code>--enable-cors-header</code>，网页才能访问它。</div>
+        <div class="comfy-result" id="comfyConnResult"></div>
+      </div>
+
+      <div class="comfy-field">
+        <label for="comfyWorkflow">工作流</label>
+        <select id="comfyWorkflow">
+          <option value="hero-bg">头图背景（按画布宽度出图）</option>
+          <option value="illustration">插画素材</option>
+          <option value="icon">图标 / 小元素</option>
+          <option value="custom">自定义（导入 API 格式 JSON）</option>
+        </select>
+        <div class="comfy-inline comfy-import">
+          <input type="file" id="comfyWorkflowFile" accept=".json,application/json">
+          <span class="comfy-help" id="comfyWorkflowInfo">未导入自定义工作流</span>
+        </div>
+      </div>
+
+      <div class="comfy-field">
+        <label for="comfyPrompt">提示词</label>
+        <textarea id="comfyPrompt" rows="3" placeholder="例如：蓝色科技感盾牌，渐变背景，扁平插画风格"></textarea>
+      </div>
+
+      <div class="comfy-field comfy-size">
+        <label>尺寸</label>
+        <div class="comfy-inline">
+          <input type="number" id="comfyWidth" min="64" max="4096" step="8">
+          <span>×</span>
+          <input type="number" id="comfyHeight" min="64" max="4096" step="8" value="1024">
+          <span class="comfy-help">宽度默认跟随画布</span>
+        </div>
+      </div>
+
+      <div class="comfy-field">
+        <label>生成后</label>
+        <div class="comfy-inline">
+          <label class="comfy-radio"><input type="radio" name="comfyTarget" value="global" checked> 插入为 H5 图片</label>
+          <label class="comfy-radio"><input type="radio" name="comfyTarget" value="floating"> 插入为浮动图片</label>
+        </div>
+      </div>
+    </div>
+    <div class="comfy-panel-footer">
+      <span class="comfy-wip">生成功能开发中 · 接口已预留</span>
+      <button class="comfy-primary" id="comfyGenerateBtn" onclick="generateWithComfy()">生成并插入画布</button>
+    </div>
+  </div>
+
+  <div class="history-toast" id="historyToast" role="status" aria-live="polite"></div>
+  <div class="overlay" id="overlay"></div>
+  <div class="edit-dialog" id="editDialog">
+    <h3 id="dialogTitle">编辑内容</h3>
+    <input type="text" id="editInput" placeholder="输入文本内容">
+    <textarea id="editTextarea" placeholder="输入多行文本内容"></textarea>
+    <input type="file" id="imageInput" accept="image/*" style="display: none;">
+    <div class="buttons">
+      <button class="cancel-btn" onclick="closeEditDialog()">取消</button>
+      <button class="save-btn" onclick="saveEdit()">保存</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+
+</body>
+</html>
